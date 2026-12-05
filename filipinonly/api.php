@@ -71,31 +71,7 @@ function normalize_avatar(string $avatar): string|false {
     if ($binary === false || strlen($binary) > 1048576) return false;
     return 'data:image/' . $matches[1] . ';base64,' . base64_encode($binary);
 }
-function fetch_google_profile(string $token): ?array {
-    $url = 'https://www.googleapis.com/oauth2/v3/userinfo';
-    if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $token, 'Accept: application/json'],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 10,
-        ]);
-        $body = curl_exec($ch);
-        curl_close($ch);
-        if ($body === false) return null;
-    } else {
-        $context = stream_context_create(['http' => [
-            'header' => "Authorization: Bearer $token\r\nAccept: application/json\r\n",
-            'timeout' => 10,
-            'ignore_errors' => true,
-        ]]);
-        $body = @file_get_contents($url, false, $context);
-        if ($body === false) return null;
-    }
-    $data = json_decode($body, true);
-    return is_array($data) ? $data : null;
-}
+
 $action = $_GET['action'] ?? '';
 if ($action === 'state') {
     if (!empty($_SESSION['user'])) {
@@ -260,33 +236,6 @@ try {
             session_regenerate_id(true);
             $_SESSION['user'] = public_user($user);
             api_respond(['ok' => true, 'message' => 'Welcome back!']);
-
-        case 'gmail_auth':
-            if (GOOGLE_CLIENT_ID === '') api_respond(['ok' => false, 'message' => 'Gmail sign-in needs a Google Client ID in config.php.'], 503);
-            $token = trim((string)($payload['access_token'] ?? ''));
-            if ($token === '') api_respond(['ok' => false, 'message' => 'Google did not return an access token.'], 401);
-            $profile = fetch_google_profile($token);
-            $email = normalize_user_email((string)($profile['email'] ?? ''));
-            if (!$profile || empty($profile['email_verified']) || !filter_var($email, FILTER_VALIDATE_EMAIL)) api_respond(['ok' => false, 'message' => 'That Gmail account could not be verified.'], 401);
-            $user = find_user_by_email($email);
-            if (!$user) {
-                $now = date(DATE_ATOM);
-                $hash = password_hash(bin2hex(random_bytes(18)), PASSWORD_DEFAULT);
-                $avatar = normalize_avatar((string)($profile['picture'] ?? ''));
-                $user = ['email' => $email, 'name' => (string)($profile['name'] ?? explode('@', $email)[0]), 'phone' => '', 'address' => '', 'address_line' => '', 'city' => '', 'province' => '', 'zip' => '', 'landmark' => '', 'avatar' => $avatar === false ? '' : $avatar, 'password_hash' => $hash, 'google_sub' => (string)($profile['sub'] ?? ''), 'created_at' => $now, 'updated_at' => $now];
-                if (!save_user($user)) api_respond(['ok' => false, 'message' => 'We could not create your account. Please try again.'], 502);
-            } else {
-                $changed = false;
-                if (empty($user['google_sub']) && !empty($profile['sub'])) { $user['google_sub'] = (string)$profile['sub']; $changed = true; }
-                if (empty($user['avatar']) && !empty($profile['picture'])) {
-                    $avatar = normalize_avatar((string)$profile['picture']);
-                    if ($avatar !== false) { $user['avatar'] = $avatar; $changed = true; }
-                }
-                if ($changed) save_user($user);
-            }
-            session_regenerate_id(true);
-            $_SESSION['user'] = public_user($user);
-            api_respond(['ok' => true, 'message' => 'Signed in with Gmail.']);
 
         case 'update_profile':
             if (empty($_SESSION['user'])) api_respond(['ok' => false, 'message' => 'Sign in to edit your profile.'], 401);

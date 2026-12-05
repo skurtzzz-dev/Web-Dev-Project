@@ -4,7 +4,6 @@
   const menu = window.FILIPINONLY?.menu || [];
   const branches = window.FILIPINONLY?.branches || [];
   let csrf = window.FILIPINONLY?.csrf || '';
-  const googleClientId = window.FILIPINONLY?.googleClientId || '';
   let currentCategory = 'All';
   let currentProduct = null;
   let state = { cart: { items: [], subtotal: 0, count: 0 }, discount: 0, total: 0, user: null };
@@ -510,7 +509,7 @@
     const confirmField = register ? '<label class="field" data-auth-field="confirm">Confirm password<input name="confirm" type="password" required autocomplete="new-password" placeholder="Repeat your password" data-auth-input><small class="field-feedback" data-feedback="confirm"></small></label>' : '';
     const strength = register ? '<div class="password-strength" id="passwordStrength" hidden><span></span><small></small><ul class="password-checks"><li data-check="length">6+ characters</li><li data-check="case">Upper and lowercase</li><li data-check="number">Number</li><li data-check="symbol">Symbol</li></ul></div>' : '';
     const intro = register ? 'Create an account to save your details for faster checkout.' : 'Sign in to continue your order.';
-    $('#accountContent').innerHTML = `<div class="auth-tabs"><button type="button" class="auth-tab ${!register ? 'active' : ''}" data-auth-tab="login">Sign in</button><button type="button" class="auth-tab ${register ? 'active' : ''}" data-auth-tab="register">Create account</button></div><p class="auth-intro">${intro}</p><form class="auth-form" id="authForm">${identityRow}<label class="field" data-auth-field="email">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com" data-auth-input><small class="field-feedback" data-feedback="email"></small></label><label class="field" data-auth-field="password">Password<span class="password-wrap"><input name="password" type="password" minlength="6" required autocomplete="${register ? 'new-password' : 'current-password'}" placeholder="At least 6 characters" data-auth-input><button type="button" class="password-toggle" data-password-toggle>Show</button></span><small class="field-feedback" data-feedback="password"></small></label>${strength}${confirmField}<div class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></div><button class="btn btn-primary" type="submit">${register ? 'Create my account' : 'Sign in'} <span>→</span></button></form><button type="button" class="btn btn-outline gmail-button" id="gmailSignInBtn">Continue with Gmail</button><p class="auth-switch-note">${register ? 'Already have an account? <button class="text-button" data-auth-tab="login">Sign in</button>' : 'New to FilipinOnly? <button class="text-button" data-auth-tab="register">Create an account</button>'}</p><p class="auth-footnote">Accounts use hashed passwords. Gmail sign-in works after adding a Google Client ID in config.php.</p>`;
+    $('#accountContent').innerHTML = `<div class="auth-tabs"><button type="button" class="auth-tab ${!register ? 'active' : ''}" data-auth-tab="login">Sign in</button><button type="button" class="auth-tab ${register ? 'active' : ''}" data-auth-tab="register">Create account</button></div><p class="auth-intro">${intro}</p><form class="auth-form" id="authForm">${identityRow}<label class="field" data-auth-field="email">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com" data-auth-input><small class="field-feedback" data-feedback="email"></small></label><label class="field" data-auth-field="password">Password<span class="password-wrap"><input name="password" type="password" minlength="6" required autocomplete="${register ? 'new-password' : 'current-password'}" placeholder="At least 6 characters" data-auth-input><button type="button" class="password-toggle" data-password-toggle>Show</button></span><small class="field-feedback" data-feedback="password"></small></label>${strength}${confirmField}<div class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></div><button class="btn btn-primary" type="submit">${register ? 'Create my account' : 'Sign in'} <span>→</span></button></form><p class="auth-switch-note">${register ? 'Already have an account? <button class="text-button" data-auth-tab="login">Sign in</button>' : 'New to FilipinOnly? <button class="text-button" data-auth-tab="register">Create an account</button>'}</p>`;
     validateAuthForm($('#authForm'));
   }
 
@@ -542,26 +541,7 @@
     }
   }
 
-  async function startGmailSignIn() {
-    if (!googleClientId) { showToast('Add GOOGLE_CLIENT_ID in config.php to enable Gmail sign-in.', 'error'); return; }
-    if (!window.google?.accounts?.oauth2) { showToast('Google sign-in is still loading. Try again.', 'error'); return; }
-    try {
-      const client = google.accounts.oauth2.initTokenClient({
-        client_id: googleClientId,
-        scope: 'https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile',
-        callback: async response => {
-          if (!response?.access_token) { showToast('Gmail sign-in was cancelled.', 'error'); return; }
-          try {
-            const result = await request('gmail_auth', { access_token: response.access_token });
-            await refreshState();
-            openAccount();
-            showToast(result.message);
-          } catch (error) { showToast(error.message, 'error'); }
-        }
-      });
-      client.requestAccessToken();
-    } catch (error) { showToast(error.message, 'error'); }
-  }
+
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -615,7 +595,6 @@
     const remove = event.target.closest('[data-remove]');
     const category = event.target.closest('button[data-category]');
     const authTab = event.target.closest('[data-auth-tab]');
-    const gmail = event.target.closest('#gmailSignInBtn');
     const passwordToggle = event.target.closest('[data-password-toggle]');
     const clearAvatar = event.target.closest('#clearAvatarBtn');
     const editProfile = event.target.closest('#editProfileBtn');
@@ -649,7 +628,6 @@
       if (order) openTrackingWithOrder(order);
       else { $('#trackingCode').value = historyTrack.dataset.historyTrack; openTracking(); }
     }
-    if (gmail) startGmailSignIn();
     if (clearAvatar) {
       clearAvatar.dataset.cleared = '1';
       clearAvatar.textContent = 'Photo will be removed';
@@ -666,7 +644,6 @@
   });
 
   $('#openCartBtn').addEventListener('click', () => openOverlay('cart'));
-  $('#cartOverlay').addEventListener('click', () => closeOverlay('cart'));
   $('#checkoutBtn').addEventListener('click', openCheckout);
   $('#checkoutForm').addEventListener('submit', placeOrder);
   $('#trackForm').addEventListener('submit', trackOrder);
@@ -725,7 +702,6 @@
   });
   $$('input[name="delivery"]').forEach(input => input.addEventListener('change', () => { $('#scheduleField').hidden = input.value !== 'Scheduled' || !input.checked; updateCheckoutEta(); }));
   $('#checkoutSchedule').addEventListener('input', updateCheckoutEta);
-  $$('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) closeOverlay(backdrop.id.replace('Modal', '')); }));
   document.addEventListener('keydown', event => { if (event.key === 'Escape') { ['cart','checkout','customize','account','history','tracking'].forEach(closeOverlay);
  closeMobileNav(); } });
 

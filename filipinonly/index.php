@@ -28,8 +28,7 @@ $csrf = htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8');
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Fraunces:ital,wght@0,700;0,800;1,700;1,800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css?v=20">
-    <script>window.FILIPINONLY = { csrf: <?= json_encode($_SESSION['csrf']) ?>, menu: <?= json_encode($menu, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>, branches: <?= json_encode($branches, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>, googleClientId: <?= json_encode(GOOGLE_CLIENT_ID) ?> };</script>
-    <?php if (GOOGLE_CLIENT_ID !== ''): ?><script src="https://accounts.google.com/gsi/client" async defer></script><?php endif; ?>
+    <script>window.FILIPINONLY = { csrf: <?= json_encode($_SESSION['csrf']) ?>, menu: <?= json_encode($menu, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>, branches: <?= json_encode($branches, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?> };</script>
     <script src="assets/js/sound.js?v=5" defer></script>
     <script src="assets/js/theme.js?v=5" defer></script>
     <script src="assets/js/app.js?v=20" defer></script>

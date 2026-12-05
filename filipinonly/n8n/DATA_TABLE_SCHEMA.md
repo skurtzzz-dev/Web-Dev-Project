@@ -4,7 +4,7 @@ n8n Data Tables are no longer used as storage. Use `database/schema.sql` and `da
 
 ## Tables
 
-- `users` — accounts, hashed passwords, profile fields, address fields, Google subject ID, timestamps.
+- `users` — accounts, hashed passwords, profile fields, address fields, timestamps.
 - `orders` — receipt number, linked user, customer snapshot, address and branch snapshot, delivery details, payment details, status, totals, timestamps.
 - `order_items` — item snapshot, quantity, serving, line total, customization JSON, image.
 - `order_status_history` — status transitions per order.

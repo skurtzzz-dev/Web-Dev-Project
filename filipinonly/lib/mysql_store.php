@@ -20,7 +20,6 @@ function mysql_user_from_row(array $row): array {
         'province' => (string)($row['province'] ?? ''),
         'zip' => (string)($row['zip'] ?? ''),
         'landmark' => (string)($row['landmark'] ?? ''),
-        'google_sub' => (string)($row['google_sub'] ?? ''),
         'created_at' => (string)($row['created_at'] ?? ''),
         'updated_at' => (string)($row['updated_at'] ?? ''),
     ];
@@ -33,13 +32,6 @@ function mysql_find_user_by_email(string $email): ?array {
     return is_array($row) ? mysql_user_from_row($row) : null;
 }
 
-function mysql_find_user_by_google_sub(string $sub): ?array {
-    $sub = trim($sub);
-    if ($sub === '') return null;
-    $row = db_row('SELECT * FROM users WHERE google_sub = ? LIMIT 1', [$sub]);
-    return is_array($row) ? mysql_user_from_row($row) : null;
-}
-
 function mysql_save_user(array $user): bool {
     $email = mysql_normalize_email((string)($user['email'] ?? ''));
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) return false;
@@ -47,7 +39,6 @@ function mysql_save_user(array $user): bool {
     $created = (string)($user['created_at'] ?? $now);
     $hash = (string)($user['password_hash'] ?? '');
     if ($hash === '') $hash = (string)password_hash(bin2hex(random_bytes(18)), PASSWORD_DEFAULT);
-    $googleSub = trim((string)($user['google_sub'] ?? ''));
     $values = [
         'name' => (string)($user['name'] ?? ''),
         'email' => $email,
@@ -60,7 +51,6 @@ function mysql_save_user(array $user): bool {
         'zip' => (string)($user['zip'] ?? ''),
         'landmark' => (string)($user['landmark'] ?? ''),
         'address' => (string)($user['address'] ?? ''),
-        'google_sub' => $googleSub !== '' ? $googleSub : null,
         'created_at' => $created,
         'updated_at' => $now,
     ];

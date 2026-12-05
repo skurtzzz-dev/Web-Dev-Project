@@ -489,7 +489,6 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: -.035em; line-heig
 .auth-feedback { min-height: 16px; text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); }
 .auth-feedback[data-state="error"] { color: var(--red); }
 .auth-feedback[data-state="success"] { color: var(--green); }
-.gmail-button { width: 100%; margin-top: 10px; }
 .avatar-editor { display: flex; align-items: center; gap: 14px; }
 .avatar-editor > div:last-child { flex: 1; min-width: 0; }
 .avatar-preview { width: 62px; height: 62px; flex: none; border: 1px solid var(--line); background: var(--paper); display: grid; place-items: center; overflow: hidden; font-size: 24px; font-weight: 800; color: var(--muted); }

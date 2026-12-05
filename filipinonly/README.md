@@ -661,5 +661,4 @@ filipinonly/
 - Customer passwords and staff passwords are hashed.
 - GCash, Maya, and card selections are simulated; no real payment is collected.
 - Email delivery requires SMTP credentials in n8n.
-- Gmail sign-in requires a Google Client ID in `config.php`.
 - Food images and fonts need internet access, but ordering and MySQL storage work locally.
