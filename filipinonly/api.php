@@ -216,7 +216,7 @@ try {
             $phoneDigits = preg_replace('/\D+/', '', $phone);
             if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 6 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) api_respond(['ok' => false, 'message' => 'Enter a valid email and a password with at least 6 characters, one letter, and one number.'], 422);
             if (!preg_match("/^[\p{L}][\p{L}\p{M}'’.\\-\s]{1,59}$/u", $name)) api_respond(['ok' => false, 'message' => 'Enter a valid full name with at least 2 letters.'], 422);
-            if (strlen($phoneDigits) < 7 || strlen($phoneDigits) > 13) api_respond(['ok' => false, 'message' => 'Please enter a contact number with 7 to 13 digits.'], 422);
+            if (strlen($phoneDigits) < 7 || strlen($phoneDigits) > 11) api_respond(['ok' => false, 'message' => 'Please enter a contact number with 7 to 11 digits.'], 422);
             if (find_user_by_email($email)) api_respond(['ok' => false, 'message' => 'An account with that email already exists. Sign in instead.'], 409);
             $now = date(DATE_ATOM);
             $hash = password_hash($password, PASSWORD_DEFAULT);
@@ -230,7 +230,8 @@ try {
         case 'login':
             $email = normalize_user_email(trim((string)($payload['email'] ?? '')));
             $password = (string)($payload['password'] ?? '');
-            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') api_respond(['ok' => false, 'message' => 'Enter your email and password.'], 422);
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) api_respond(['ok' => false, 'message' => 'Enter a valid email address.'], 422);
+            if ($password === '') api_respond(['ok' => false, 'message' => 'Enter your password.'], 422);
             $user = find_user_by_email($email);
             if (!$user || !password_verify($password, (string)($user['password_hash'] ?? ''))) api_respond(['ok' => false, 'message' => 'Incorrect email or password.'], 401);
             session_regenerate_id(true);

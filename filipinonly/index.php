@@ -31,7 +31,7 @@ $csrf = htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8');
     <script>window.FILIPINONLY = { csrf: <?= json_encode($_SESSION['csrf']) ?>, menu: <?= json_encode($menu, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>, branches: <?= json_encode($branches, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?> };</script>
     <script src="assets/js/sound.js?v=5" defer></script>
     <script src="assets/js/theme.js?v=5" defer></script>
-    <script src="assets/js/app.js?v=20" defer></script>
+    <script src="assets/js/app.js?v=21" defer></script>
 </head>
 <body>
 <div class="announcement">Freshly Guaranteed! &middot; Open 9 AM–9 PM &middot; Free delivery over &#8369;499</div>
@@ -213,8 +213,7 @@ $csrf = htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8');
             <p>A small food-ordering prototype built for a web development class.</p>
         </div>
         <div class="footer-links"><strong>Site</strong><a href="#menu">Menu</a><a href="#branches">Branches</a><button id="footerTrackBtn">Track an order</button></div>
-        <div class="footer-links"><strong>Details</strong><a href="mailto:hello@filipinonly.demo">hello@filipinonly.demo</a><a href="admin.php">Staff dashboard</a><span>Mon–Sun, 9 AM–9 PM</span></div>
-        <div class="footer-note"><strong>Demo only</strong><p>No real orders, payments, or deliveries are processed.</p></div>
+        <div class="footer-links"><strong>Details</strong><span>Mon–Sun, 9 AM–9 PM</span></div>
     </div>
     <div class="wrap footer-bottom"><span>&copy; <?= date('Y') ?> FilipinOnly. Academic project.</span><span>Quezon City, Philippines</span></div>
 </footer>
@@ -244,7 +243,7 @@ $csrf = htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8');
                     <div class="form-section-title"><span>01</span><div><strong>Delivery information</strong><small>Where should we bring your food?</small></div></div>
                     <div class="form-grid">
                         <label class="field full"><span class="field-label">Full name</span><input name="name" id="checkoutName" required autocomplete="name" placeholder="e.g. Juan dela Cruz"></label>
-                        <label class="field"><span class="field-label">Contact number</span><input name="phone" id="checkoutPhone" required autocomplete="tel" inputmode="tel" placeholder="09XX XXX XXXX"></label>
+                        <label class="field"><span class="field-label">Contact number</span><input name="phone" id="checkoutPhone" required autocomplete="tel" inputmode="tel" maxlength="11" placeholder="09XX XXX XXXX"></label>
                         <label class="field"><span class="field-label">Email address <small>(optional)</small></span><input name="email" id="checkoutEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
                         <label class="field full"><span class="field-label">House no., street, barangay</span><input name="address_line" id="checkoutAddressLine" required autocomplete="address-line1" placeholder="e.g. 12 Rizal St., Barangay San Jose"></label>
                         <label class="field"><span class="field-label">City / municipality</span><select name="city" id="checkoutCity" required autocomplete="address-level2"><option value="" disabled selected>Choose NCR city</option></select></label>

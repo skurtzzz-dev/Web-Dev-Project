@@ -16,6 +16,19 @@
   const $$ = (selector, root = document) => [...(root || document).querySelectorAll(selector)];
   const peso = value => `₱${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
+
+  function clampPhoneInput(input) {
+    if (!input || input.name !== 'phone') return;
+    const v = input.value;
+    let digits = 0, out = '';
+    for (let i = 0; i < v.length; i++) {
+      const ch = v[i];
+      if (/\d/.test(ch)) { if (digits >= 11) continue; digits++; out += ch; }
+      else if (ch === '+' && out.length === 0) out += ch;
+      else if (/[\s\-()]/.test(ch)) out += ch;
+    }
+    if (out !== v) input.value = out;
+  }
   const formatEta = value => {
     if (!value) return '30–45 minutes';
     const date = new Date(value);
@@ -129,35 +142,30 @@
     const name = String(values.name || '').trim();
     const confirm = String(values.confirm || '');
     const emailFormatOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
-    const nameOk = !register || (/^[\p{L}][\p{L}\p{M}'’.\-\s]{1,59}$/u.test(name) && [...name].length >= 2);
+    const nameOk = !register || (/^[\p{L}][\p{L}\p{M}''.\-\s]{1,59}$/u.test(name) && [...name].length >= 2);
     const digits = phone.replace(/\D/g, '');
-    const phoneOk = !register || (digits.length >= 7 && digits.length <= 13);
+    const phoneOk = !register || (digits.length >= 7 && digits.length <= 11);
     const passwordOk = register ? (password.length >= 6 && /[A-Za-z]/.test(password) && /\d/.test(password)) : password.length >= 6;
     const emailOk = emailFormatOk && (!register || (emailCheck.checked && emailCheck.email === email.toLowerCase() && emailCheck.available));
-    const checks = {
-      name: nameOk,
-      phone: phoneOk,
-      email: emailOk,
-      password: passwordOk,
-      confirm: !register || (confirm.length > 0 && confirm === password),
-    };
+    const checks = { name: nameOk, phone: phoneOk, email: emailOk, password: passwordOk, confirm: !register || (confirm.length > 0 && confirm === password) };
     const messages = {
       name: 'Use at least 2 letters. Spaces, hyphens, dots, and apostrophes are allowed.',
-      phone: 'Use 7–13 digits.',
-      email: !emailFormatOk ? 'Enter a valid email address.' : emailCheck.checking ? 'Checking email…' : 'Email already registered. Sign in instead.',
-      password: register ? 'Use 6+ characters with a letter and a number.' : 'Use at least 6 characters.',
-      confirm: 'Passwords do not match.',
+      phone: phone.trim() === '' ? 'Contact number is required.' : 'Enter a valid contact number (7-11 digits).',
+      email: email === '' ? 'Email address is required.' : !emailFormatOk ? 'Enter a valid email address (e.g. name@example.com).' : emailCheck.checking ? 'Checking email availability…' : 'Email already registered. Sign in instead.',
+      password: password === '' ? 'Password is required.' : (register ? 'Use 6+ characters with a letter and a number.' : 'Use at least 6 characters.'),
+      confirm: confirm === '' ? 'Please confirm your password.' : 'Passwords do not match.',
     };
     let valid = true;
     Object.entries(checks).forEach(([key, ok]) => {
       const value = String(values[key] ?? '');
-      if (!ok && (key === 'name' || key === 'phone') && !register) return;
+      if (!ok && (key === 'name' || key === 'phone' || key === 'confirm') && !register) return;
       const field = form.querySelector(`[data-auth-field="${key}"]`);
       const feedback = form.querySelector(`[data-feedback="${key}"]`);
       const input = form.querySelector(`[name="${key}"]`);
-      const invalid = !ok && (value.trim().length > 0 || (key === 'confirm' && password.length > 0));
+      const touched = value.trim().length > 0 || (key === 'confirm' && password.length > 0);
+      const invalid = !ok && (showReady || touched);
       const good = ok && value.trim().length > 0;
-      if (field) { field.classList.toggle('invalid', invalid); field.classList.toggle('valid', good); }
+      if (field) { field.classList.toggle('invalid', invalid); field.classList.toggle('valid', good && !invalid); }
       if (feedback) feedback.textContent = invalid ? messages[key] : (good && showReady ? 'Looks good.' : '');
       if (input) input.setAttribute('aria-invalid', String(invalid));
       if (!ok) valid = false;
@@ -172,21 +180,13 @@
       const label = strength.querySelector('small');
       if (bar) bar.style.width = `${Math.max(10, score * 25)}%`;
       if (label) label.textContent = password ? labels[score] : labels[0];
-      const rules = {
-        length: password.length >= 6,
-        case: /[A-Z]/.test(password) && /[a-z]/.test(password),
-        number: /\d/.test(password),
-        symbol: /[^A-Za-z0-9]/.test(password),
-      };
-      Object.entries(rules).forEach(([key, ok]) => {
-        const item = strength.querySelector(`[data-check="${key}"]`);
-        if (item) item.dataset.met = String(ok);
-      });
+      const rules = { length: password.length >= 6, case: /[A-Z]/.test(password) && /[a-z]/.test(password), number: /\d/.test(password), symbol: /[^A-Za-z0-9]/.test(password) };
+      Object.entries(rules).forEach(([key, ok]) => { const item = strength.querySelector(`[data-check="${key}"]`); if (item) item.dataset.met = String(ok); });
     }
     const box = form.querySelector('#authFeedback');
     const hasInput = Object.values(values).some(value => String(value || '').trim() !== '');
     const checkingEmail = register && emailFormatOk && emailCheck.checking;
-    if (!valid && hasInput) setAuthFeedback(checkingEmail ? 'Checking email availability…' : 'Check the highlighted fields.', checkingEmail ? '' : 'error', box);
+    if (!valid && (hasInput || showReady)) setAuthFeedback(checkingEmail ? 'Checking email availability…' : 'Check the highlighted fields.', checkingEmail ? '' : 'error', box);
     else if (valid && showReady) setAuthFeedback(register ? 'Ready to create your account.' : 'Ready to sign in.', 'success', box);
     else if (!showReady) setAuthFeedback('', '', box);
     return valid;
@@ -459,7 +459,7 @@
       ${deliveryLine}
       ${progress}
       <div class="tracking-order-items">${itemList.map(item => `${Number(item.qty || 1)} × ${escapeHtml(item.name)} <small>(${escapeHtml(item.serving || '1 serving')})</small>`).join('<br>')}<div class="tracking-total"><span>Order total</span><strong>${peso(order.total)}</strong></div></div>
-      <a class="btn btn-outline" href="${receiptHref}" target="_blank" rel="noopener">View / Print receipt ↗</a>
+      <a class="btn btn-outline" href="${receiptHref}" target="_blank" rel="noopener">View / Print receipt â†—</a>
       <p class="tracking-refresh-note">Refresh tracking to see the latest staff update.</p></div>`;
   }
 
@@ -487,7 +487,7 @@
     const address = addressOf(user);
     if (mode === 'edit') {
       $('#accountTitle').textContent = 'Edit profile';
-      $('#accountContent').innerHTML = `<div class="profile-edit-head"><p>Update your details to make checkout faster.</p><button type="button" class="text-button" id="cancelProfileBtn">Cancel</button></div><form id="profileForm" class="auth-form"><div class="avatar-editor"><div class="avatar-preview" id="avatarPreview">${avatar}</div><div><label class="field">Profile picture<input type="file" name="avatar_file" accept="image/png,image/jpeg,image/webp,image/gif"></label><small>PNG, JPG, WEBP, or GIF.</small><button type="button" class="text-button" id="clearAvatarBtn" data-cleared="0">Remove photo</button></div></div><div class="auth-row"><label class="field">Full name<input name="name" required value="${escapeHtml(user.name)}"></label><label class="field">Contact number<input name="phone" required value="${escapeHtml(user.phone || '')}" placeholder="09XX XXX XXXX"></label></div><label class="field">Email address<input name="email" type="email" required value="${escapeHtml(user.email)}"></label><div class="auth-row"><label class="field">House no., street, barangay<input name="address_line" required value="${escapeHtml(address.address_line)}" placeholder="12 Rizal St., Barangay San Jose"></label><label class="field">ZIP code<input name="zip" required inputmode="numeric" pattern="[0-9]{4,5}" maxlength="5" value="${escapeHtml(address.zip)}" placeholder="1101"></label></div><div class="auth-row"><label class="field">City / municipality<select name="city" required>${cityOptions(address.city)}</select></label><label class="field">Province / region<select name="province">${provinceOptions()}</select></label>
+      $('#accountContent').innerHTML = `<div class="profile-edit-head"><p>Update your details to make checkout faster.</p><button type="button" class="text-button" id="cancelProfileBtn">Cancel</button></div><form id="profileForm" class="auth-form"><div class="avatar-editor"><div class="avatar-preview" id="avatarPreview">${avatar}</div><div><label class="field">Profile picture<input type="file" name="avatar_file" accept="image/png,image/jpeg,image/webp,image/gif"></label><small>PNG, JPG, WEBP, or GIF.</small><button type="button" class="text-button" id="clearAvatarBtn" data-cleared="0">Remove photo</button></div></div><div class="auth-row"><label class="field">Full name<input name="name" required value="${escapeHtml(user.name)}"></label><label class="field">Contact number<input name="phone" required inputmode="tel" maxlength="11" value="${escapeHtml(user.phone || '')}" placeholder="09XX XXX XXXX"></label></div><label class="field">Email address<input name="email" type="email" required value="${escapeHtml(user.email)}"></label><div class="auth-row"><label class="field">House no., street, barangay<input name="address_line" required value="${escapeHtml(address.address_line)}" placeholder="12 Rizal St., Barangay San Jose"></label><label class="field">ZIP code<input name="zip" required inputmode="numeric" pattern="[0-9]{4,5}" maxlength="5" value="${escapeHtml(address.zip)}" placeholder="1101"></label></div><div class="auth-row"><label class="field">City / municipality<select name="city" required>${cityOptions(address.city)}</select></label><label class="field">Province / region<select name="province">${provinceOptions()}</select></label>
 </div><label class="field">Nearby landmark<input name="landmark" value="${escapeHtml(address.landmark)}" placeholder="Across the town plaza"></label><button class="btn btn-primary" type="submit">Save changes</button></form>`;
     } else {
       const since = user.created_at ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'Active account';
@@ -504,12 +504,12 @@
     emailCheck = { email: '', available: true, checked: false, checking: false };
     const register = mode === 'register';
     const nameField = register ? '<label class="field" data-auth-field="name">Full name<input name="name" required autocomplete="name" placeholder="Juan Dela Cruz" data-auth-input><small class="field-feedback" data-feedback="name"></small></label>' : '';
-    const phoneField = register ? '<label class="field" data-auth-field="phone">Contact number<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX" data-auth-input><small class="field-feedback" data-feedback="phone"></small></label>' : '';
+    const phoneField = register ? '<label class="field" data-auth-field="phone">Contact number<input name="phone" required inputmode="tel" autocomplete="tel" maxlength="11" placeholder="09XX XXX XXXX" data-auth-input><small class="field-feedback" data-feedback="phone"></small></label>' : '';
     const identityRow = register ? `<div class="auth-row">${nameField}${phoneField}</div>` : '';
     const confirmField = register ? '<label class="field" data-auth-field="confirm">Confirm password<input name="confirm" type="password" required autocomplete="new-password" placeholder="Repeat your password" data-auth-input><small class="field-feedback" data-feedback="confirm"></small></label>' : '';
     const strength = register ? '<div class="password-strength" id="passwordStrength" hidden><span></span><small></small><ul class="password-checks"><li data-check="length">6+ characters</li><li data-check="case">Upper and lowercase</li><li data-check="number">Number</li><li data-check="symbol">Symbol</li></ul></div>' : '';
     const intro = register ? 'Create an account to save your details for faster checkout.' : 'Sign in to continue your order.';
-    $('#accountContent').innerHTML = `<div class="auth-tabs"><button type="button" class="auth-tab ${!register ? 'active' : ''}" data-auth-tab="login">Sign in</button><button type="button" class="auth-tab ${register ? 'active' : ''}" data-auth-tab="register">Create account</button></div><p class="auth-intro">${intro}</p><form class="auth-form" id="authForm">${identityRow}<label class="field" data-auth-field="email">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com" data-auth-input><small class="field-feedback" data-feedback="email"></small></label><label class="field" data-auth-field="password">Password<span class="password-wrap"><input name="password" type="password" minlength="6" required autocomplete="${register ? 'new-password' : 'current-password'}" placeholder="At least 6 characters" data-auth-input><button type="button" class="password-toggle" data-password-toggle>Show</button></span><small class="field-feedback" data-feedback="password"></small></label>${strength}${confirmField}<div class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></div><button class="btn btn-primary" type="submit">${register ? 'Create my account' : 'Sign in'} <span>→</span></button></form><p class="auth-switch-note">${register ? 'Already have an account? <button class="text-button" data-auth-tab="login">Sign in</button>' : 'New to FilipinOnly? <button class="text-button" data-auth-tab="register">Create an account</button>'}</p>`;
+    $('#accountContent').innerHTML = `<div class="auth-tabs"><button type="button" class="auth-tab ${!register ? 'active' : ''}" data-auth-tab="login">Sign in</button><button type="button" class="auth-tab ${register ? 'active' : ''}" data-auth-tab="register">Create account</button></div><p class="auth-intro">${intro}</p><form class="auth-form" id="authForm">${identityRow}<label class="field" data-auth-field="email">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com" data-auth-input><small class="field-feedback" data-feedback="email"></small></label><label class="field" data-auth-field="password">Password<span class="password-wrap"><input name="password" type="password" minlength="6" required autocomplete="${register ? 'new-password' : 'current-password'}" placeholder="At least 6 characters" data-auth-input><button type="button" class="password-toggle" data-password-toggle>Show</button></span><small class="field-feedback" data-feedback="password"></small></label>${strength}${confirmField}<div class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></div><button class="btn btn-primary" type="submit">${register ? 'Create my account' : 'Sign in'} <span>&rarr;</span></button></form><p class="auth-switch-note">${register ? 'Already have an account? <button class="text-button" data-auth-tab="login">Sign in</button>' : 'New to FilipinOnly? <button class="text-button" data-auth-tab="register">Create an account</button>'}</p>`;
     validateAuthForm($('#authForm'));
   }
 
@@ -665,6 +665,7 @@
     if (event.target.id === 'authForm') submitAuth(event);
     if (event.target.id === 'profileForm') saveProfile(event);
   });
+  document.addEventListener('input', event => { if (event.target && event.target.name === 'phone') clampPhoneInput(event.target); });
   $('#accountContent').addEventListener('input', event => {
     if (!event.target.matches('#authForm [data-auth-input]')) return;
     const form = $('#authForm');

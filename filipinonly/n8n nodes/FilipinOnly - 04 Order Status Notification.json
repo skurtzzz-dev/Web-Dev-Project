@@ -1,0 +1,178 @@
+{
+  "name": "FilipinOnly - 04 Order Status Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "filipinonly-order-update",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        -64
+      ],
+      "id": "0e30d72d-6d92-4f70-8ead-ecff9c00072f",
+      "name": "Order Status Webhook",
+      "webhookId": "4a2056e2-f198-4c35-93c1-c212206f3dd8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst body = input.body ?? input;\nconst order_number = String(body.order_number ?? '').trim().toUpperCase();\nconst order_status = String(body.order_status ?? '').trim();\nconst allowed = ['Order received','Preparing','On the way','Delivered','Cancelled'];\nif (!order_number) throw new Error('order_number is required');\nif (!allowed.includes(order_status)) throw new Error('Invalid order_status');\nconst fields = ['order_number','created_at','updated_at','customer_name','customer_email','customer_phone','delivery_address','landmark','branch_city','branch_area','branch_address','delivery_type','scheduled_at','payment_method','payment_status','order_status','receipt_number','items_json','status_history_json'];\nconst order = {};\nfor (const key of fields) order[key] = String(body[key] ?? '');\nfor (const key of ['subtotal','discount','delivery_fee','total']) order[key] = Number(body[key] ?? 0);\nlet items = [];\ntry { items = JSON.parse(String(order.items_json || '[]')); } catch (error) { items = []; }\nconst esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst peso = (n) => '₱' + Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});\nconst itemDetails = (item) => {\n  const d = [];\n  if (item.serving) d.push('Serving: ' + item.serving);\n  const c = item.custom || {};\n  if (c.rice && c.rice !== 'No rice') d.push(c.rice);\n  if (c.spice && c.spice !== 'Regular') d.push(c.spice + ' spice');\n  for (const r of (c.removed || [])) { if (r && String(r).trim()) d.push('No ' + r); }\n  return d.join(' · ');\n};\nconst rows = items.map(item => {\n  const name = esc(item.name || 'Food item');\n  const details = esc(itemDetails(item));\n  const qty = Number(item.qty || 1);\n  const amt = peso(item.line_total || 0);\n  return `<tr><td style=\"padding:14px 0;border-bottom:1px solid #eee8dd;vertical-align:top;\"><div style=\"font-size:14px;color:#1f1c19;font-weight:700;\">${name}</div>${details ? `<div style=\"font-size:12px;color:#6d675e;margin-top:4px;\">${details}</div>` : ''}</td><td style=\"padding:14px 0;border-bottom:1px solid #eee8dd;text-align:center;font-family:Consolas,'Courier New',monospace;font-size:13px;color:#1f1c19;vertical-align:top;\">${qty}</td><td style=\"padding:14px 0;border-bottom:1px solid #eee8dd;text-align:right;font-family:Consolas,'Courier New',monospace;font-size:13px;color:#1f1c19;vertical-align:top;\">${amt}</td></tr>`;\n}).join('');\nconst rowsHtml = rows || '<tr><td colspan=\"3\" style=\"padding:14px 0;color:#6d675e;font-size:13px;\">Items are shown on your receipt page.</td></tr>';\nconst branch = [order.branch_area, order.branch_city].filter(Boolean).join(', ') || order.branch_city || 'Quezon City';\nconst addr = [order.delivery_address, order.landmark ? 'Landmark: ' + order.landmark : ''].filter(Boolean).join(' · ');\nconst eta = order.scheduled_at || '30–45 minutes';\nconst status = order_status;\nconst statusMessage = status === 'Delivered' ? 'Your order has been delivered. Thank you for ordering with FilipinOnly.'\n  : status === 'Cancelled' ? 'Your order was cancelled. Contact the store if you need help.'\n  : status === 'On the way' ? 'Your order is on the way. Please keep your phone available for the rider.'\n  : status === 'Preparing' ? 'Your order is now being prepared. We’ll keep you updated.'\n  : 'Your order was received. We’ll keep you updated.';\nconst accent = status === 'Delivered' ? '#2f6b45' : status === 'Cancelled' ? '#c2412d' : status === 'On the way' ? '#8a5a16' : '#b8860b';\nconst subject = status === 'Cancelled' ? `FilipinOnly order ${order_number} was cancelled` : `FilipinOnly order ${order_number} is ${status}`;\nconst to = String(order.customer_email ?? body.customer_email ?? '');\nconst html = `<!doctype html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"></head>\n<body style=\"margin:0;padding:0;background:#f6f3ec;font-family:Arial,Helvetica,sans-serif;color:#1f1c19;\">\n  <div style=\"display:none;max-height:0;overflow:hidden;opacity:0;\">FilipinOnly order ${esc(order_number)} — ${esc(status)}</div>\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f6f3ec;padding:24px 12px;\">\n    <tr><td align=\"center\">\n      <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:720px;background:#fffdf8;border:1px solid #ddd6c9;\">\n        <tr><td style=\"padding:38px 42px;\">\n          <div style=\"font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:28px;font-weight:900;letter-spacing:-1px;color:#1f1c19;line-height:1;\">filipin<span style=\"color:#c2412d;\">only</span></div>\n          <div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#6d675e;margin-top:8px;\">${esc(branch)} · Demo receipt</div>\n          <div style=\"font-family:Consolas,'Courier New',monospace;font-size:11px;letter-spacing:1px;color:#c2412d;margin-top:26px;border-top:3px solid #1f1c19;padding-top:20px;font-weight:600;\">Order status update</div>\n          <div style=\"font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:34px;font-weight:900;letter-spacing:-1px;margin:12px 0 8px;color:#1f1c19;line-height:1.1;\">Receipt</div>\n          <p style=\"margin:0 0 16px;font-size:14px;line-height:1.7;color:#6d675e;\">Hi ${esc(order.customer_name || 'there')}, ${esc(statusMessage)}</p>\n          <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 24px 0;\"><tr><td style=\"padding:10px 16px;border:1px solid #e6dccb;background:#fbf7ef;\"><span style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;display:block;margin-bottom:6px;\">Current status</span><span style=\"font-size:16px;font-weight:800;color:${accent};\">${esc(status)}</span></td></tr></table>\n          <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-top:1px solid #ddd6c9;border-bottom:1px solid #ddd6c9;\">\n            <tr><td width=\"50%\" style=\"padding:14px 12px 6px 0;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Receipt number</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(order.receipt_number || order_number)}</div></td><td width=\"50%\" style=\"padding:14px 0 6px 12px;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Order number</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(order_number)}</div></td></tr>\n            <tr><td style=\"padding:10px 12px 6px 0;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Branch location</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(branch)}</div></td><td style=\"padding:10px 0 6px 12px;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Customer</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(order.customer_name)}</div></td></tr>\n            <tr><td style=\"padding:10px 12px 6px 0;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Date</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(order.created_at || '')}</div></td><td style=\"padding:10px 0 6px 12px;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Rider contact</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(order.customer_phone)}</div></td></tr>\n            <tr><td style=\"padding:10px 12px 6px 0;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Payment method</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(order.payment_method || '')}</div></td><td style=\"padding:10px 0 6px 12px;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Estimated delivery</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(eta)}</div></td></tr>\n            <tr><td style=\"padding:10px 12px 14px 0;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Order status</div><div style=\"font-size:14px;font-weight:700;color:${accent};\">${esc(status)}</div></td><td style=\"padding:10px 0 14px 12px;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Payment status</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(order.payment_status || 'Pending')}</div></td></tr>\n            <tr><td colspan=\"2\" style=\"padding:0 0 16px 0;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Delivery address</div><div style=\"font-size:14px;font-weight:700;color:#1f1c19;\">${esc(addr)}</div></td></tr>\n          </table>\n          <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:24px 0 10px 0;border-collapse:collapse;\">\n            <thead><tr><th align=\"left\" style=\"padding:10px 0;border-bottom:1px solid #ddd6c9;font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;font-weight:500;\">Item</th><th align=\"center\" style=\"padding:10px 0;border-bottom:1px solid #ddd6c9;font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;font-weight:500;\">Qty</th><th align=\"right\" style=\"padding:10px 0;border-bottom:1px solid #ddd6c9;font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;font-weight:500;\">Amount</th></tr></thead>\n            <tbody>${rowsHtml}</tbody>\n          </table>\n          <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin-top:8px;\"><tr><td></td><td width=\"300\" style=\"padding:0;\">\n            <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n              <tr><td style=\"padding:7px 0;font-size:13px;color:#6d675e;\">Subtotal</td><td align=\"right\" style=\"padding:7px 0;font-size:13px;color:#1f1c19;font-family:Consolas,'Courier New',monospace;\">${peso(order.subtotal)}</td></tr>\n              <tr><td style=\"padding:7px 0;font-size:13px;color:#6d675e;\">Discount</td><td align=\"right\" style=\"padding:7px 0;font-size:13px;color:#1f1c19;font-family:Consolas,'Courier New',monospace;\">−${peso(order.discount)}</td></tr>\n              <tr><td style=\"padding:7px 0;font-size:13px;color:#6d675e;\">Delivery fee</td><td align=\"right\" style=\"padding:7px 0;font-size:13px;color:#1f1c19;font-family:Consolas,'Courier New',monospace;\">${peso(order.delivery_fee)}</td></tr>\n              <tr><td style=\"padding:14px 0 7px 0;font-size:17px;font-weight:800;color:#1f1c19;border-top:2px solid #1f1c19;\">Order total</td><td align=\"right\" style=\"padding:14px 0 7px 0;font-size:17px;font-weight:800;color:#1f1c19;border-top:2px solid #1f1c19;font-family:Consolas,'Courier New',monospace;\">${peso(order.total)}</td></tr>\n            </table>\n          </td></tr></table>\n          <div style=\"border-top:1px solid #ddd6c9;padding-top:22px;margin-top:28px;text-align:center;color:#6d675e;font-size:12px;line-height:1.7;\">\n            <div style=\"font-weight:700;color:#1f1c19;font-size:14px;margin-bottom:6px;\">Salamat.</div>\n            <div>Payment status: ${esc(order.payment_status || 'Pending')}</div>\n            <div style=\"margin-top:8px;font-size:11px;color:#8a847a;\">This is an academic demo receipt. No real payment was processed.</div>\n          </div>\n        </td></tr>\n      </table>\n      <div style=\"max-width:720px;margin-top:12px;font-size:11px;color:#8a847a;text-align:center;font-family:Arial,Helvetica,sans-serif;\">FilipinOnly · Demo order notification</div>\n    </td></tr>\n  </table>\n</body></html>`;\nreturn [{ json: { ok: true, message: 'Status notification prepared from MySQL order data.', order_number, order_status, email: { to, subject, html } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -64
+      ],
+      "id": "a4d7b1fb-e6ad-48d6-9002-78ba5f62b4db",
+      "name": "Prepare Status Email"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, message: $json.message, order_number: $json.order_number, order_status: $json.order_status, email: $json.email } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1472,
+        -64
+      ],
+      "id": "3b6ebd16-f1c0-4520-b809-f627162af7d2",
+      "name": "Return Notification Payload1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"model\":\"phi3:mini\",\"stream\":false,\"prompt\":\"Write a friendly 1-2 sentence order update. Use ONLY verified facts: order={{ $json.order_number }}, status={{ $json.order_status }}. Do not invent facts.\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        -64
+      ],
+      "id": "7e4c01ae-1be2-4c4d-acfd-41eded7cc97b",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare Status Email').first().json || {};\nconst webhook = $('Order Status Webhook').first().json || {};\nconst src = { ...(webhook.body ?? webhook), ...(prep.order || {}) };\nconst ai = ($json.response || '').toString().trim();\nconst order_number = String(src.order_number ?? prep.order_number ?? '').trim().toUpperCase();\nconst status = String(src.order_status ?? prep.order_status ?? '').trim() || 'Order received';\nconst order = { ...src, order_number, order_status: status };\nconst esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst peso = (n) => '₱' + Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});\nlet items = []; try { items = JSON.parse(String(order.items_json || '[]')); } catch (e) { items = []; }\nconst detail = (it) => { const d=[]; if(it.serving) d.push('Serving: '+it.serving); const c=it.custom||{}; if(c.rice&&c.rice!=='No rice') d.push(c.rice); if(c.spice&&c.spice!=='Regular') d.push(c.spice+' spice'); for(const r of (c.removed||[])) if(r&&String(r).trim()) d.push('No '+r); return d.join(' · '); };\nconst rows = items.map(it=>`<tr><td style=\"padding:14px 0;border-bottom:1px solid #eee8dd;vertical-align:top;\"><div style=\"font-size:14px;color:#1f1c19;font-weight:700;\">${esc(it.name||'Food item')}</div>${detail(it)?`<div style=\"font-size:12px;color:#6d675e;margin-top:4px;\">${esc(detail(it))}</div>`:''}</td><td style=\"padding:14px 0;border-bottom:1px solid #eee8dd;text-align:center;font-family:Consolas,'Courier New',monospace;font-size:13px;\">${Number(it.qty||1)}</td><td style=\"padding:14px 0;border-bottom:1px solid #eee8dd;text-align:right;font-family:Consolas,'Courier New',monospace;font-size:13px;\">${peso(it.line_total||0)}</td></tr>`).join('') || '<tr><td colspan=\"3\" style=\"padding:14px 0;color:#6d675e;font-size:13px;\">Items are shown on your receipt page.</td></tr>';\nconst branch = [order.branch_area, order.branch_city].filter(Boolean).join(', ') || order.branch_city || 'Quezon City';\nconst addr = [order.delivery_address, order.landmark ? 'Landmark: ' + order.landmark : ''].filter(Boolean).join(' · ');\nconst accent = status === 'Delivered' ? '#2f6b45' : status === 'Cancelled' ? '#c2412d' : status === 'On the way' ? '#8a5a16' : '#b8860b';\nconst fallback = status === 'Delivered' ? 'Your order has been delivered. Thank you for ordering with FilipinOnly.'\n  : status === 'Cancelled' ? 'Your order was cancelled. Contact the store if you need help.'\n  : status === 'On the way' ? 'Your order is on the way. Please keep your phone available for the rider.'\n  : status === 'Preparing' ? 'Your order is now being prepared. We’ll keep you updated.'\n  : 'Your order was received. We’ll keep you updated.';\nconst message = ai || fallback;\nconst to = String(order.customer_email || (prep.email && prep.email.to) || '').trim();\nconst subject = status === 'Cancelled' ? `FilipinOnly order ${order_number} was cancelled` : `FilipinOnly order ${order_number} is ${status}`;\nconst html = `<!doctype html><html><body style=\"margin:0;padding:0;background:#f6f3ec;font-family:Arial,Helvetica,sans-serif;color:#1f1c19;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f6f3ec;padding:24px 12px;\"><tr><td align=\"center\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:720px;background:#fffdf8;border:1px solid #ddd6c9;\"><tr><td style=\"padding:38px 42px;\">\n  <div style=\"font-family:Arial Black,Arial,sans-serif;font-size:28px;font-weight:900;letter-spacing:-1px;color:#1f1c19;\">filipin<span style=\"color:#c2412d;\">only</span></div>\n  <div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#6d675e;margin-top:8px;\">${esc(branch)} · Demo receipt</div>\n  <div style=\"font-family:Consolas,'Courier New',monospace;font-size:11px;letter-spacing:1px;color:#c2412d;margin-top:26px;border-top:3px solid #1f1c19;padding-top:20px;font-weight:600;\">Order confirmation</div>\n  <div style=\"font-family:Arial Black,Arial,sans-serif;font-size:34px;font-weight:900;letter-spacing:-1px;margin:12px 0 8px;color:#1f1c19;\">Receipt</div>\n  <p style=\"margin:0 0 16px;font-size:14px;line-height:1.7;color:#6d675e;\">${esc(message)}</p>\n  <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 24px 0;\"><tr><td style=\"padding:10px 16px;border:1px solid #e6dccb;background:#fbf7ef;\"><span style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d675e;display:block;margin-bottom:6px;\">Current status</span><span style=\"font-size:16px;font-weight:800;color:${accent};\">${esc(status)}</span></td></tr></table>\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-top:1px solid #ddd6c9;border-bottom:1px solid #ddd6c9;\">\n    <tr><td width=\"50%\" style=\"padding:14px 12px 6px 0;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Receipt number</div><div style=\"font-size:14px;font-weight:700;\">${esc(order.receipt_number||order_number)}</div></td><td width=\"50%\" style=\"padding:14px 0 6px 12px;vertical-align:top;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Order number</div><div style=\"font-size:14px;font-weight:700;\">${esc(order_number)}</div></td></tr>\n    <tr><td style=\"padding:10px 12px 6px 0;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Customer</div><div style=\"font-size:14px;font-weight:700;\">${esc(order.customer_name)}</div></td><td style=\"padding:10px 0 6px 12px;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Date</div><div style=\"font-size:14px;font-weight:700;\">${esc(order.created_at||'')}</div></td></tr>\n    <tr><td style=\"padding:10px 12px 6px 0;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Payment</div><div style=\"font-size:14px;font-weight:700;\">${esc(order.payment_method||'')}</div></td><td style=\"padding:10px 0 6px 12px;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Status</div><div style=\"font-size:14px;font-weight:700;color:${accent};\">${esc(status)}</div></td></tr>\n    <tr><td colspan=\"2\" style=\"padding:10px 0 16px 0;\"><div style=\"font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;margin-bottom:5px;\">Delivery address</div><div style=\"font-size:14px;font-weight:700;\">${esc(addr)}</div></td></tr>\n  </table>\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:24px 0 10px 0;border-collapse:collapse;\">\n    <thead><tr><th align=\"left\" style=\"padding:10px 0;border-bottom:1px solid #ddd6c9;font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;\">Item</th><th align=\"center\" style=\"padding:10px 0;border-bottom:1px solid #ddd6c9;font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;\">Qty</th><th align=\"right\" style=\"padding:10px 0;border-bottom:1px solid #ddd6c9;font-family:Consolas,'Courier New',monospace;font-size:10px;text-transform:uppercase;color:#6d675e;\">Amount</th></tr></thead>\n    <tbody>${rows}</tbody>\n  </table>\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td></td><td width=\"300\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n      <tr><td style=\"padding:7px 0;font-size:13px;color:#6d675e;\">Subtotal</td><td align=\"right\" style=\"padding:7px 0;font-family:Consolas,'Courier New',monospace;\">${peso(order.subtotal)}</td></tr>\n      <tr><td style=\"padding:7px 0;font-size:13px;color:#6d675e;\">Discount</td><td align=\"right\" style=\"padding:7px 0;font-family:Consolas,'Courier New',monospace;\">−${peso(order.discount)}</td></tr>\n      <tr><td style=\"padding:7px 0;font-size:13px;color:#6d675e;\">Delivery fee</td><td align=\"right\" style=\"padding:7px 0;font-family:Consolas,'Courier New',monospace;\">${peso(order.delivery_fee)}</td></tr>\n      <tr><td style=\"padding:14px 0 7px 0;font-size:17px;font-weight:800;border-top:2px solid #1f1c19;\">Order total</td><td align=\"right\" style=\"padding:14px 0 7px 0;font-size:17px;font-weight:800;border-top:2px solid #1f1c19;font-family:Consolas,'Courier New',monospace;\">${peso(order.total)}</td></tr>\n    </table>\n  </td></tr></table>\n  <div style=\"border-top:1px solid #ddd6c9;padding-top:22px;margin-top:28px;text-align:center;color:#6d675e;font-size:12px;line-height:1.7;\"><div style=\"font-weight:700;color:#1f1c19;font-size:14px;margin-bottom:6px;\">Salamat.</div><div>Payment status: ${esc(order.payment_status||'Pending')}</div><div style=\"margin-top:8px;font-size:11px;color:#8a847a;\">This is an academic demo receipt. No real payment was processed.</div></div>\n</td></tr></table></td></tr></table></body></html>`;\nreturn [{ json: { ...prep, email: { to, subject, html } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        -64
+      ],
+      "id": "1a5e90f7-e97c-4a2f-b44a-d46c444e1a84",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "fromEmail": "orders@filipinonly.local",
+        "toEmail": "={{ $json.email.to }}",
+        "subject": "={{ $json.email.subject }}",
+        "html": "={{ $json.email.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1248,
+        -64
+      ],
+      "id": "5588f6c2-93fb-4e3b-9663-832baabc470b",
+      "name": "Send an Email",
+      "webhookId": "cb5743c8-b913-4306-8142-2e1481cea5e4",
+      "credentials": {
+        "smtp": {
+          "id": "bfzUW2EY8FevoR3c",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Order Status Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Status Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Status Email": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        [
+          {
+            "node": "Return Notification Payload1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "783d269f-8fbb-4324-9fcc-4aa230996d5c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "18e5b9d4cf1ea3cd7725d17bbb71668d63ea786817f778d75cdfa37fde00c085"
+  },
+  "nodeGroups": [],
+  "id": "3wYriH5Xt2z068sG",
+  "tags": []
+}

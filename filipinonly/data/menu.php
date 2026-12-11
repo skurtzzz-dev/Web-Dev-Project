@@ -31,7 +31,7 @@ return [
     [
         'id' => 'inasal', 'name' => 'Chicken Inasal', 'description' => 'Grilled Bacolod-style chicken brushed with annatto oil and calamansi.',
         'price' => 219, 'category' => 'Hapunan', 'tag' => 'Grilled fresh', 'prep' => '25–30 min', 'serving' => '1 plate',
-        'image' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Chicken_Inasal_%2B_Rice%2C_Jun_2024.jpg/960px-Chicken_Inasal_%2B_Rice%2C_Jun_2024.jpg',
+        'image' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Chicken_inasal_%28Philippines%29.jpg/960px-Chicken_inasal_%28Philippines%29.jpg',
         'allergens' => ['Soy'], 'customs' => ['No chicken oil', 'Extra calamansi', 'Well done'], 'rice' => true, 'spice' => true,
     ],
     [
@@ -55,7 +55,7 @@ return [
     [
         'id' => 'arrozcaldo', 'name' => 'Arroz Caldo', 'description' => 'Chicken rice porridge simmered with ginger, garlic, and calamansi.',
         'price' => 159, 'category' => 'Almusal', 'tag' => 'Comfort bowl', 'prep' => '20–25 min', 'serving' => '1 bowl',
-        'image' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Arroz_Caldo.jpg/960px-Arroz_Caldo.jpg',
+        'image' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Home_-_Dinner.jpg/960px-Home_-_Dinner.jpg',
         'allergens' => ['Fish (fish sauce)'], 'customs' => ['No scallions', 'Extra ginger', 'Less fish sauce'], 'rice' => false, 'spice' => false,
     ],
     [
@@ -67,13 +67,13 @@ return [
     [
         'id' => 'pandesal', 'name' => 'Pandesal at Mantikilya', 'description' => 'Warm Filipino salted bread rolls served with butter.',
         'price' => 79, 'category' => 'Almusal', 'tag' => 'Morning staple', 'prep' => '5–8 min', 'serving' => '2 rolls',
-        'image' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Pinoy_Pandesal.jpg/960px-Pinoy_Pandesal.jpg',
+        'image' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Pandesal_for_breakfast-01.jpg/960px-Pandesal_for_breakfast-01.jpg',
         'allergens' => ['Wheat', 'Milk', 'Egg'], 'customs' => ['Extra butter', 'Toasted', 'No butter'], 'rice' => false, 'spice' => false,
     ],
     [
         'id' => 'adobo', 'name' => 'Chicken Adobo', 'description' => 'Chicken braised in soy sauce, vinegar, garlic, and bay leaf.',
         'price' => 209, 'category' => 'Tanghalian', 'tag' => 'Pinoy classic', 'prep' => '25–30 min', 'serving' => '1 plate',
-        'image' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Adobo_DSCF4391.jpg/960px-Adobo_DSCF4391.jpg',
+        'image' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Chicken_adobo.jpg/960px-Chicken_adobo.jpg',
         'allergens' => ['Soy'], 'customs' => ['Extra sauce', 'Less vinegar', 'Extra garlic'], 'rice' => true, 'spice' => false,
     ],
     [
